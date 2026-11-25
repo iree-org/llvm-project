@@ -1017,6 +1017,7 @@ cc_library(
         "//llvm:FrontendOpenMP",
         "//llvm:Instrumentation",
         "//llvm:MC",
+        "//llvm:SparcTargetParser",
         "//llvm:Support",
         "//llvm:Target",
         "//llvm:TargetParser",

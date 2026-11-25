@@ -774,6 +774,7 @@ cc_test(
         allow_empty = False,
     ),
     deps = [
+        "//llvm:SparcTargetParser",
         "//llvm:Support",
         "//llvm:TargetParser",
         "//llvm:TestingSupport",
