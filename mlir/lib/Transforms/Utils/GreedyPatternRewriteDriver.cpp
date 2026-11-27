@@ -420,7 +420,7 @@ private:
 
 /// Provides cached deadness queries that stay valid across rewriter
 /// notifications. All notifications are forwarded to the wrapped listener
-/// after reporting the change to the cache.
+/// after invalidating affected cache entries.
 class DeadnessListener : public RewriterBase::ForwardingListener {
 public:
   explicit DeadnessListener(RewriterBase::Listener *listener)
@@ -431,15 +431,20 @@ public:
 
   void notifyBlockInserted(Block *block, Region *previous,
                            Region::iterator previousIt) override {
-    cache.scheduleBlockInvalidation(block);
+    // Moving a block can change the context of every operation it contains.
+    for (Operation &op : *block)
+      cache.invalidate(&op);
     if (previous)
       if (Operation *parent = previous->getParentOp())
-        cache.scheduleAncestorInvalidation(parent);
+        cache.invalidateAncestors(parent);
+    if (Operation *parent = block->getParentOp())
+      cache.invalidateAncestors(parent);
     ForwardingListener::notifyBlockInserted(block, previous, previousIt);
   }
 
   void notifyBlockErased(Block *block) override {
-    cache.notifyBlockErased(block);
+    if (Operation *parent = block->getParentOp())
+      cache.invalidateAncestors(parent);
     ForwardingListener::notifyBlockErased(block);
   }
 
@@ -450,18 +455,18 @@ public:
     // quadratic.
     if (previous.isSet())
       if (Operation *parent = previous.getBlock()->getParentOp())
-        cache.scheduleAncestorInvalidation(parent);
-    cache.scheduleInvalidation(op);
+        cache.invalidateAncestors(parent);
+    cache.invalidate(op);
     ForwardingListener::notifyOperationInserted(op, previous);
   }
 
   void notifyOperationModified(Operation *op) override {
-    cache.scheduleInvalidation(op);
+    cache.invalidate(op);
     ForwardingListener::notifyOperationModified(op);
   }
 
   void notifyOperationErased(Operation *op) override {
-    cache.notifyOperationErased(op);
+    cache.invalidate(op);
     ForwardingListener::notifyOperationErased(op);
   }
 
